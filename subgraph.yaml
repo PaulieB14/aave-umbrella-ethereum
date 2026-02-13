@@ -1,0 +1,297 @@
+specVersion: 1.3.0
+indexerHints:
+  prune: auto
+schema:
+  file: ./schema.graphql
+dataSources:
+  # ── Umbrella core (proxy, uses impl ABI) ──
+  - kind: ethereum
+    name: Umbrella
+    network: mainnet
+    source:
+      address: "0xD400fc38ED4732893174325693a63C30ee3881a8"
+      abi: Umbrella
+      startBlock: 22638170
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - UmbrellaProtocol
+        - StakeToken
+        - Token
+        - SlashingConfig
+        - SlashEvent
+        - DeficitCoverage
+        - ReserveDeficit
+      abis:
+        - name: Umbrella
+          file: ./abis/Umbrella.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: UmbrellaStakeTokenCreated(indexed address,indexed address,string,string)
+          handler: handleUmbrellaStakeTokenCreated
+        - event: StakeTokenSlashed(indexed address,indexed address,uint256,uint256)
+          handler: handleStakeTokenSlashed
+        - event: SlashingConfigurationChanged(indexed address,indexed address,uint256,address)
+          handler: handleSlashingConfigChanged
+        - event: SlashingConfigurationRemoved(indexed address,indexed address)
+          handler: handleSlashingConfigRemoved
+        - event: DeficitOffsetChanged(indexed address,uint256)
+          handler: handleDeficitOffsetChanged
+        - event: PendingDeficitChanged(indexed address,uint256)
+          handler: handlePendingDeficitChanged
+        - event: DeficitOffsetCovered(indexed address,uint256)
+          handler: handleDeficitOffsetCovered
+        - event: PendingDeficitCovered(indexed address,uint256)
+          handler: handlePendingDeficitCovered
+        - event: ReserveDeficitCovered(indexed address,uint256)
+          handler: handleReserveDeficitCovered
+      file: ./src/mappings/umbrella.ts
+
+  # ── Rewards Controller (proxy, uses impl ABI) ──
+  - kind: ethereum
+    name: RewardsController
+    network: mainnet
+    source:
+      address: "0x4655Ce3D625a63d30bA704087E52B4C31E38188B"
+      abi: RewardsController
+      startBlock: 22638170
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - RewardConfig
+        - RewardClaim
+        - RewardConfigChange
+        - Token
+        - Staker
+      abis:
+        - name: RewardsController
+          file: ./abis/RewardsController.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: RewardConfigUpdated(indexed address,indexed address,uint256,uint256,address)
+          handler: handleRewardConfigUpdated
+        - event: RewardClaimed(indexed address,indexed address,indexed address,address,uint256)
+          handler: handleRewardClaimed
+        - event: RewardIndexUpdated(indexed address,indexed address,uint256)
+          handler: handleRewardIndexUpdated
+        - event: RewardInitialized(indexed address,indexed address)
+          handler: handleRewardInitialized
+        - event: TargetLiquidityUpdated(indexed address,uint256)
+          handler: handleTargetLiquidityUpdated
+        - event: ClaimerSet(indexed address,indexed address,indexed address,bool)
+          handler: handleClaimerSet
+        - event: UserDataUpdated(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleUserDataUpdated
+      file: ./src/mappings/rewardsController.ts
+
+  # ── Stake Tokens (known Umbrella V1 instances) ──
+  - kind: ethereum
+    name: StkGHO
+    network: mainnet
+    source:
+      address: "0x4f827A63755855cDf3e8f3bcD20265C833f15033"
+      abi: StakeToken
+      startBlock: 22638170
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Staker
+        - StakeToken
+        - StakeAction
+        - UnstakeAction
+        - CooldownEvent
+      abis:
+        - name: StakeToken
+          file: ./abis/StakeToken.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: Deposit(indexed address,indexed address,uint256,uint256)
+          handler: handleDeposit
+        - event: Withdraw(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: StakerCooldownUpdated(indexed address,uint256,uint256,uint256)
+          handler: handleStakerCooldownUpdated
+        - event: Slashed(indexed address,uint256)
+          handler: handleSlashed
+        - event: CooldownChanged(uint256,uint256)
+          handler: handleCooldownChanged
+        - event: UnstakeWindowChanged(uint256,uint256)
+          handler: handleUnstakeWindowChanged
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/mappings/stakeToken.ts
+
+  - kind: ethereum
+    name: StkWaUSDC
+    network: mainnet
+    source:
+      address: "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6"
+      abi: StakeToken
+      startBlock: 22638170
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Staker
+        - StakeToken
+        - StakeAction
+        - UnstakeAction
+        - CooldownEvent
+      abis:
+        - name: StakeToken
+          file: ./abis/StakeToken.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: Deposit(indexed address,indexed address,uint256,uint256)
+          handler: handleDeposit
+        - event: Withdraw(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: StakerCooldownUpdated(indexed address,uint256,uint256,uint256)
+          handler: handleStakerCooldownUpdated
+        - event: Slashed(indexed address,uint256)
+          handler: handleSlashed
+        - event: CooldownChanged(uint256,uint256)
+          handler: handleCooldownChanged
+        - event: UnstakeWindowChanged(uint256,uint256)
+          handler: handleUnstakeWindowChanged
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/mappings/stakeToken.ts
+
+  - kind: ethereum
+    name: StkWaUSDT
+    network: mainnet
+    source:
+      address: "0xA484Ab92fe32B143AEE7019fC1502b1dAA522D31"
+      abi: StakeToken
+      startBlock: 22638170
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Staker
+        - StakeToken
+        - StakeAction
+        - UnstakeAction
+        - CooldownEvent
+      abis:
+        - name: StakeToken
+          file: ./abis/StakeToken.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: Deposit(indexed address,indexed address,uint256,uint256)
+          handler: handleDeposit
+        - event: Withdraw(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: StakerCooldownUpdated(indexed address,uint256,uint256,uint256)
+          handler: handleStakerCooldownUpdated
+        - event: Slashed(indexed address,uint256)
+          handler: handleSlashed
+        - event: CooldownChanged(uint256,uint256)
+          handler: handleCooldownChanged
+        - event: UnstakeWindowChanged(uint256,uint256)
+          handler: handleUnstakeWindowChanged
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/mappings/stakeToken.ts
+
+  - kind: ethereum
+    name: StkWaWETH
+    network: mainnet
+    source:
+      address: "0xaAFD07D53A7365D3e9fb6F3a3B09EC19676B73Ce"
+      abi: StakeToken
+      startBlock: 22638170
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Staker
+        - StakeToken
+        - StakeAction
+        - UnstakeAction
+        - CooldownEvent
+      abis:
+        - name: StakeToken
+          file: ./abis/StakeToken.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: Deposit(indexed address,indexed address,uint256,uint256)
+          handler: handleDeposit
+        - event: Withdraw(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: StakerCooldownUpdated(indexed address,uint256,uint256,uint256)
+          handler: handleStakerCooldownUpdated
+        - event: Slashed(indexed address,uint256)
+          handler: handleSlashed
+        - event: CooldownChanged(uint256,uint256)
+          handler: handleCooldownChanged
+        - event: UnstakeWindowChanged(uint256,uint256)
+          handler: handleUnstakeWindowChanged
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/mappings/stakeToken.ts
+
+templates:
+  # For future stake tokens created via UmbrellaStakeTokenCreated
+  - kind: ethereum
+    name: StakeTokenTemplate
+    network: mainnet
+    source:
+      abi: StakeToken
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Staker
+        - StakeToken
+        - StakeAction
+        - UnstakeAction
+        - CooldownEvent
+      abis:
+        - name: StakeToken
+          file: ./abis/StakeToken.json
+        - name: IERC20
+          file: ./abis/IERC20.json
+      eventHandlers:
+        - event: Deposit(indexed address,indexed address,uint256,uint256)
+          handler: handleDeposit
+        - event: Withdraw(indexed address,indexed address,indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: StakerCooldownUpdated(indexed address,uint256,uint256,uint256)
+          handler: handleStakerCooldownUpdated
+        - event: Slashed(indexed address,uint256)
+          handler: handleSlashed
+        - event: CooldownChanged(uint256,uint256)
+          handler: handleCooldownChanged
+        - event: UnstakeWindowChanged(uint256,uint256)
+          handler: handleUnstakeWindowChanged
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/mappings/stakeToken.ts

@@ -1,0 +1,199 @@
+"""
+Singleton protocol entity with aggregate stats
+"""
+type UmbrellaProtocol @entity(immutable: false) {
+  id: Bytes! # 0x01
+  totalSlashEvents: BigInt!
+  totalDeficitCovered: BigDecimal!
+  totalRewardsClaimed: BigDecimal!
+  stakeTokens: [StakeToken!]! @derivedFrom(field: "protocol")
+}
+
+"""
+ERC20 token metadata (for human-readable reserve/reward names)
+"""
+type Token @entity(immutable: false) {
+  id: Bytes! # token address
+  name: String!
+  symbol: String!
+  decimals: Int!
+}
+
+"""
+A staking pool (stkGHO, stkwaUSDC, etc.)
+"""
+type StakeToken @entity(immutable: false) {
+  id: Bytes! # stake token address
+  protocol: UmbrellaProtocol!
+  address: Bytes!
+  underlying: Bytes!
+  underlyingToken: Token
+  name: String!
+  symbol: String!
+  cooldownSeconds: BigInt!
+  unstakeWindow: BigInt!
+  totalStaked: BigInt! # total shares outstanding
+  isPaused: Boolean!
+  createdAt: BigInt!
+  createdAtBlock: BigInt!
+  stakers: [Staker!]! @derivedFrom(field: "stakeToken")
+  slashingConfigs: [SlashingConfig!]! @derivedFrom(field: "stakeToken")
+  rewardConfigs: [RewardConfig!]! @derivedFrom(field: "stakeToken")
+  stakeActions: [StakeAction!]! @derivedFrom(field: "stakeToken")
+  unstakeActions: [UnstakeAction!]! @derivedFrom(field: "stakeToken")
+  slashEvents: [SlashEvent!]! @derivedFrom(field: "stakeToken")
+  cooldownEvents: [CooldownEvent!]! @derivedFrom(field: "stakeToken")
+}
+
+"""
+A user staking in a specific pool
+"""
+type Staker @entity(immutable: false) {
+  id: Bytes! # user address + stake token address
+  user: Bytes!
+  stakeToken: StakeToken!
+  shares: BigInt! # current share balance
+  totalDeposited: BigInt! # lifetime assets deposited
+  totalWithdrawn: BigInt! # lifetime assets withdrawn
+  totalRewardsClaimed: BigInt! # lifetime rewards claimed
+  accruedRewards: BigInt! # pending unclaimed rewards (from UserDataUpdated)
+  cooldownAmount: BigInt!
+  cooldownEnd: BigInt!
+  cooldownUnstakeWindow: BigInt!
+  stakeActions: [StakeAction!]! @derivedFrom(field: "staker")
+  unstakeActions: [UnstakeAction!]! @derivedFrom(field: "staker")
+  cooldownEvents: [CooldownEvent!]! @derivedFrom(field: "staker")
+  rewardClaims: [RewardClaim!]! @derivedFrom(field: "staker")
+}
+
+"""
+Slashing configuration: which stakeToken covers which reserve
+"""
+type SlashingConfig @entity(immutable: false) {
+  id: Bytes! # reserve + stakeToken
+  reserve: Bytes!
+  reserveToken: Token
+  stakeToken: StakeToken!
+  liquidationFee: BigInt!
+  underlyingOracle: Bytes!
+  isActive: Boolean!
+}
+
+"""
+Reward emission configuration per stakeToken per reward token
+"""
+type RewardConfig @entity(immutable: false) {
+  id: Bytes! # stakeToken + reward token
+  stakeToken: StakeToken!
+  rewardToken: Bytes!
+  rewardTokenInfo: Token
+  maxEmissionPerSecond: BigInt!
+  distributionEnd: BigInt!
+  rewardPayer: Bytes!
+  rewardIndex: BigInt!
+}
+
+"""
+Reserve deficit tracking
+"""
+type ReserveDeficit @entity(immutable: false) {
+  id: Bytes! # reserve address
+  reserve: Bytes!
+  reserveToken: Token
+  deficitOffset: BigInt!
+  pendingDeficit: BigInt!
+  totalDeficitCovered: BigDecimal!
+  coverageEvents: [DeficitCoverage!]! @derivedFrom(field: "reserveDeficit")
+}
+
+# --- Immutable event entities ---
+
+type StakeAction @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  stakeToken: StakeToken!
+  staker: Staker!
+  sender: Bytes!
+  owner: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type UnstakeAction @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  stakeToken: StakeToken!
+  staker: Staker!
+  sender: Bytes!
+  receiver: Bytes!
+  owner: Bytes!
+  assets: BigInt!
+  shares: BigInt!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SlashEvent @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  stakeToken: StakeToken!
+  reserve: Bytes!
+  amount: BigInt!
+  fee: BigInt!
+  destination: Bytes!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeficitCoverage @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  reserveDeficit: ReserveDeficit!
+  reserve: Bytes!
+  amount: BigInt!
+  coverageType: String! # "offset" | "pending" | "reserve"
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CooldownEvent @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  stakeToken: StakeToken!
+  staker: Staker!
+  user: Bytes!
+  amount: BigInt!
+  endOfCooldown: BigInt!
+  unstakeWindow: BigInt!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RewardClaim @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  stakeToken: StakeToken!
+  staker: Staker!
+  rewardToken: Bytes!
+  rewardTokenInfo: Token
+  user: Bytes!
+  receiver: Bytes!
+  amount: BigInt!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RewardConfigChange @entity(immutable: true) {
+  id: Bytes! # tx hash + log index
+  stakeToken: StakeToken!
+  rewardToken: Bytes!
+  rewardTokenInfo: Token
+  maxEmissionPerSecond: BigInt!
+  distributionEnd: BigInt!
+  rewardPayer: Bytes!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
